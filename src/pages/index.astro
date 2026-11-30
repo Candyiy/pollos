@@ -1,6 +1,5 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import { supabase } from '../lib/supabase';
 
 type Dish = {
 	name: string;
@@ -17,7 +16,7 @@ type Location = {
 	hours: string;
 };
 
-const sampleDishes: Dish[] = [
+const dishes: Dish[] = [
 	{
 		name: 'Pollo a la brasa',
 		description: 'Nuestro clásico, marinado con especias de la casa.',
@@ -44,44 +43,11 @@ const sampleDishes: Dish[] = [
 	},
 ];
 
-const sampleLocations: Location[] = [
+const locations: Location[] = [
 	{ name: 'Sopocachi', address: 'Zona Sopocachi, La Paz', hours: 'Todos los días · 11:30–23:00' },
 	{ name: 'Calacoto', address: 'Zona Calacoto, La Paz', hours: 'Todos los días · 11:30–23:00' },
 	{ name: 'Miraflores', address: 'Zona Miraflores, La Paz', hours: 'Todos los días · 11:30–22:30' },
 ];
-
-let dishes = sampleDishes;
-let locations = sampleLocations;
-let dishesError = false;
-let locationsError = false;
-
-if (supabase) {
-	const dishesResult = await supabase
-		.from('dishes')
-		.select('name, description, price, image, alt, tag')
-		.returns<Dish[]>();
-
-	if (dishesResult.error) {
-		console.error('No se pudo cargar el menú desde Supabase:', dishesResult.error);
-		dishesError = true;
-		dishes = [];
-	} else {
-		dishes = dishesResult.data ?? [];
-	}
-
-	const locationsResult = await supabase
-		.from('locations')
-		.select('name, address, hours')
-		.returns<Location[]>();
-
-	if (locationsResult.error) {
-		console.error('No se pudieron cargar las sucursales desde Supabase:', locationsResult.error);
-		locationsError = true;
-		locations = [];
-	} else {
-		locations = locationsResult.data ?? [];
-	}
-}
 
 const formatPrice = (price: Dish['price']) =>
 	typeof price === 'number'
@@ -127,12 +93,6 @@ const formatPrice = (price: Dish['price']) =>
 				</div>
 				<a href="#sucursales">Encuentra un local <span aria-hidden="true">→</span></a>
 			</div>
-			{dishesError && (
-				<p class="message" role="status">
-					No se pudo cargar el menú. Revisa la tabla <code>dishes</code> en Supabase.
-				</p>
-			)}
-			{!dishesError && dishes.length === 0 && <p class="message">Pronto compartiremos el menú.</p>}
 			{dishes.length > 0 && (
 				<div class="dish-grid">
 					{dishes.map((dish) => (
@@ -150,7 +110,7 @@ const formatPrice = (price: Dish['price']) =>
 					))}
 				</div>
 			)}
-			{!supabase && <p class="sample-note">Menú de ejemplo. Configura Supabase para mostrar tus platos.</p>}
+			<p class="sample-note">Platos y precios de muestra; actualízalos según tu menú.</p>
 		</section>
 
 		<section class="promo-section" id="promociones">
@@ -178,12 +138,6 @@ const formatPrice = (price: Dish['price']) =>
 				</div>
 				<a href="#contacto">Contáctanos <span aria-hidden="true">→</span></a>
 			</div>
-			{locationsError && (
-				<p class="message" role="status">
-					No se pudieron cargar las sucursales. Revisa la tabla <code>locations</code> en Supabase.
-				</p>
-			)}
-			{!locationsError && locations.length === 0 && <p class="message">Pronto publicaremos nuestros locales.</p>}
 			{locations.length > 0 && (
 				<div class="location-grid">
 					{locations.map((location) => (
@@ -195,7 +149,7 @@ const formatPrice = (price: Dish['price']) =>
 					))}
 				</div>
 			)}
-			{!supabase && <p class="sample-note">xD.</p>}
+			<p class="sample-note">xD.</p>
 		</section>
 	</main>
 
