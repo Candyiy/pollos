@@ -1,0 +1,595 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { supabase } from '../lib/supabase';
+
+type Dish = {
+	name: string;
+	description: string;
+	price: string | number;
+	image: string | null;
+	alt: string | null;
+	tag: string | null;
+};
+
+type Location = {
+	name: string;
+	address: string;
+	hours: string;
+};
+
+const sampleDishes: Dish[] = [
+	{
+		name: 'Pollo a la brasa',
+		description: 'Nuestro clásico, marinado con especias de la casa.',
+		price: 89,
+		image: 'https://images.unsplash.com/photo-1598103442097-8b74394b95c6?auto=format&fit=crop&w=800&q=80',
+		alt: 'Pollo dorado al horno',
+		tag: 'Favorito',
+	},
+	{
+		name: 'Costillas BBQ',
+		description: 'Tiernas, ahumadas y bañadas en salsa barbacoa.',
+		price: 105,
+		image: 'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=800&q=80',
+		alt: 'Costillas a la parrilla',
+		tag: 'Para compartir',
+	},
+	{
+		name: 'Combo Copacabana',
+		description: 'Pollo, papas doradas, ensalada y salsas de la casa.',
+		price: 129,
+		image: 'https://images.unsplash.com/photo-1626645738196-c2a7c87a8f58?auto=format&fit=crop&w=800&q=80',
+		alt: 'Pollo con papas',
+		tag: 'Más pedido',
+	},
+];
+
+const sampleLocations: Location[] = [
+	{ name: 'Sopocachi', address: 'Zona Sopocachi, La Paz', hours: 'Todos los días · 11:30–23:00' },
+	{ name: 'Calacoto', address: 'Zona Calacoto, La Paz', hours: 'Todos los días · 11:30–23:00' },
+	{ name: 'Miraflores', address: 'Zona Miraflores, La Paz', hours: 'Todos los días · 11:30–22:30' },
+];
+
+let dishes = sampleDishes;
+let locations = sampleLocations;
+let dishesError = false;
+let locationsError = false;
+
+if (supabase) {
+	const dishesResult = await supabase
+		.from('dishes')
+		.select('name, description, price, image, alt, tag')
+		.returns<Dish[]>();
+
+	if (dishesResult.error) {
+		console.error('No se pudo cargar el menú desde Supabase:', dishesResult.error);
+		dishesError = true;
+		dishes = [];
+	} else {
+		dishes = dishesResult.data ?? [];
+	}
+
+	const locationsResult = await supabase
+		.from('locations')
+		.select('name, address, hours')
+		.returns<Location[]>();
+
+	if (locationsResult.error) {
+		console.error('No se pudieron cargar las sucursales desde Supabase:', locationsResult.error);
+		locationsError = true;
+		locations = [];
+	} else {
+		locations = locationsResult.data ?? [];
+	}
+}
+
+const formatPrice = (price: Dish['price']) =>
+	typeof price === 'number'
+		? new Intl.NumberFormat('es-BO', { style: 'currency', currency: 'BOB' }).format(price)
+		: price;
+---
+
+<Layout
+	title="Pollos Copacabana"
+	description="Pollo a la brasa y buenos momentos para compartir. Descubre el menú y encuentra tu local favorito."
+>
+	<header class="site-header" id="inicio">
+		<a class="brand" href="#inicio">Pollos <strong>Copacabana</strong></a>
+		<nav aria-label="Navegación principal">
+			<a href="#menu">Menú</a>
+			<a href="#promociones">Promociones</a>
+			<a href="#nosotros">Nosotros</a>
+			<a href="#sucursales">Sucursales</a>
+		</nav>
+	</header>
+
+	<main>
+		<section class="hero">
+			<div class="hero-copy">
+				<p class="eyebrow">Sabor para compartir</p>
+				<h1>El sabor que<br />nos <em>reúne.</em></h1>
+				<p>Pollo a la brasa, recetas de siempre y buenos momentos alrededor de la mesa.</p>
+				<a class="button button-dark" href="#menu">Ver el menú <span aria-hidden="true">→</span></a>
+			</div>
+			<img
+				class="hero-image"
+				src="https://images.unsplash.com/photo-1598103442097-8b74394b95c6?auto=format&fit=crop&w=1200&q=85"
+				alt="Pollo asado listo para compartir"
+				fetchpriority="high"
+			/>
+		</section>
+
+		<section class="section menu-section" id="menu">
+			<div class="section-heading">
+				<div>
+					<p class="eyebrow">De nuestra cocina</p>
+					<h2>Algunos favoritos</h2>
+				</div>
+				<a href="#sucursales">Encuentra un local <span aria-hidden="true">→</span></a>
+			</div>
+			{dishesError && (
+				<p class="message" role="status">
+					No se pudo cargar el menú. Revisa la tabla <code>dishes</code> en Supabase.
+				</p>
+			)}
+			{!dishesError && dishes.length === 0 && <p class="message">Pronto compartiremos el menú.</p>}
+			{dishes.length > 0 && (
+				<div class="dish-grid">
+					{dishes.map((dish) => (
+						<article class="dish-card">
+							{dish.image && <img src={dish.image} alt={dish.alt || dish.name} loading="lazy" />}
+							<div class="dish-info">
+								<div>
+									{dish.tag && <span class="dish-tag">{dish.tag}</span>}
+									<h3>{dish.name}</h3>
+									<p>{dish.description}</p>
+								</div>
+								<strong>{formatPrice(dish.price)}</strong>
+							</div>
+						</article>
+					))}
+				</div>
+			)}
+			{!supabase && <p class="sample-note">Menú de ejemplo. Configura Supabase para mostrar tus platos.</p>}
+		</section>
+
+		<section class="promo-section" id="promociones">
+			<div>
+				<p class="eyebrow">Un buen plan empieza aquí</p>
+				<h2>Más gente,<br />más momentos.</h2>
+			</div>
+			<a class="button button-light" href="#menu">Elige algo para compartir <span aria-hidden="true">→</span></a>
+		</section>
+
+		<section class="section about-section" id="nosotros">
+			<p class="eyebrow">Nos gusta reunirnos</p>
+			<h2>Buena comida.<br /><em>Mejor compañía.</em></h2>
+			<p>
+				Creemos que una receta querida y una mesa compartida pueden convertir cualquier día en una
+				buena ocasión.
+			</p>
+		</section>
+
+		<section class="section locations-section" id="sucursales">
+			<div class="section-heading">
+				<div>
+					<p class="eyebrow">Siempre cerca de ti</p>
+					<h2>Encuentra tu local</h2>
+				</div>
+				<a href="#contacto">Contáctanos <span aria-hidden="true">→</span></a>
+			</div>
+			{locationsError && (
+				<p class="message" role="status">
+					No se pudieron cargar las sucursales. Revisa la tabla <code>locations</code> en Supabase.
+				</p>
+			)}
+			{!locationsError && locations.length === 0 && <p class="message">Pronto publicaremos nuestros locales.</p>}
+			{locations.length > 0 && (
+				<div class="location-grid">
+					{locations.map((location) => (
+						<article class="location-card">
+							<h3>{location.name}</h3>
+							<p>{location.address}</p>
+							<p>{location.hours}</p>
+						</article>
+					))}
+				</div>
+			)}
+			{!supabase && <p class="sample-note">xD.</p>}
+		</section>
+	</main>
+
+	<footer id="contacto">
+		<a class="brand" href="#inicio">Pollos <strong>Copacabana</strong></a>
+		<p>El sabor sabe mejor cuando se comparte.</p>
+		<a href="#inicio">Volver arriba ↑</a>
+	</footer>
+</Layout>
+
+<style>
+	:global(*) {
+		box-sizing: border-box;
+	}
+
+	:global(html) {
+		scroll-behavior: smooth;
+		scroll-padding-top: 76px;
+	}
+
+	:global(body) {
+		height: auto;
+		min-height: 100vh;
+		margin: 0;
+		background: #fbf8f1;
+		color: #29261f;
+		font-family: Arial, Helvetica, sans-serif;
+		line-height: 1.6;
+	}
+
+	:global(a) {
+		color: inherit;
+	}
+
+	.site-header {
+		position: sticky;
+		z-index: 2;
+		top: 0;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: 18px 8%;
+		border-bottom: 1px solid #e8e2d7;
+		background: #fbf8f1;
+	}
+
+	.brand {
+		font-size: 15px;
+		text-decoration: none;
+	}
+
+	.brand strong {
+		color: #d94b2b;
+	}
+
+	nav {
+		display: flex;
+		gap: 26px;
+	}
+
+	nav a,
+	.section-heading > a,
+	footer > a:last-child {
+		font-size: 13px;
+		text-decoration: none;
+	}
+
+	nav a:hover,
+	.section-heading > a:hover,
+	footer > a:last-child:hover {
+		color: #d94b2b;
+	}
+
+	.hero {
+		max-width: 1200px;
+		min-height: 500px;
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		align-items: center;
+		gap: 48px;
+		margin: 0 auto;
+		padding: 64px 8%;
+	}
+
+	.hero-copy {
+		max-width: 430px;
+	}
+
+	.eyebrow {
+		margin: 0 0 12px;
+		color: #d94b2b;
+		font-size: 12px;
+		font-weight: 700;
+		letter-spacing: 1px;
+		text-transform: uppercase;
+	}
+
+	h1,
+	h2,
+	h3,
+	p {
+		margin-top: 0;
+	}
+
+	h1,
+	h2 {
+		font-family: Georgia, 'Times New Roman', serif;
+		font-weight: 400;
+		line-height: 1.1;
+	}
+
+	h1 {
+		margin-bottom: 18px;
+		font-size: clamp(48px, 6vw, 72px);
+		letter-spacing: -2px;
+	}
+
+	h2 {
+		margin-bottom: 0;
+		font-size: clamp(32px, 4vw, 46px);
+		letter-spacing: -1px;
+	}
+
+	h1 em,
+	h2 em {
+		color: #d94b2b;
+		font-weight: 400;
+	}
+
+	.hero-copy > p:not(.eyebrow) {
+		max-width: 390px;
+		margin-bottom: 24px;
+		color: #6f6a60;
+		font-size: 15px;
+	}
+
+	.hero-image {
+		width: 100%;
+		height: 350px;
+		border-radius: 8px;
+		background: #e9dfcf;
+		object-fit: cover;
+	}
+
+	.button {
+		display: inline-flex;
+		align-items: center;
+		gap: 18px;
+		padding: 12px 17px;
+		border-radius: 4px;
+		font-size: 13px;
+		font-weight: 700;
+		text-decoration: none;
+	}
+
+	.button-dark {
+		background: #29261f;
+		color: white;
+	}
+
+	.button-dark:hover {
+		background: #d94b2b;
+	}
+
+	.button-light {
+		background: white;
+		color: #29261f;
+	}
+
+	.section {
+		padding: 80px 10%;
+	}
+
+	.menu-section,
+	.locations-section {
+		background: #f0ece4;
+	}
+
+	.section-heading {
+		display: flex;
+		align-items: end;
+		justify-content: space-between;
+		gap: 20px;
+		margin-bottom: 28px;
+	}
+
+	.section-heading > a span {
+		color: #d94b2b;
+	}
+
+	.dish-grid {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 20px;
+	}
+
+	.dish-card {
+		overflow: hidden;
+		border-radius: 6px;
+		background: #fbf8f1;
+	}
+
+	.dish-card > img {
+		width: 100%;
+		height: 200px;
+		display: block;
+		background: #e9dfcf;
+		object-fit: cover;
+	}
+
+	.dish-info {
+		min-height: 142px;
+		display: flex;
+		justify-content: space-between;
+		gap: 12px;
+		padding: 17px;
+	}
+
+	.dish-tag {
+		color: #d94b2b;
+		font-size: 10px;
+		font-weight: 700;
+		text-transform: uppercase;
+	}
+
+	.dish-info h3,
+	.location-card h3 {
+		margin: 5px 0;
+		font-family: Georgia, 'Times New Roman', serif;
+		font-size: 19px;
+		font-weight: 400;
+	}
+
+	.dish-info p,
+	.location-card p {
+		margin: 0;
+		color: #6f6a60;
+		font-size: 12px;
+	}
+
+	.dish-info > strong {
+		color: #d94b2b;
+		font-size: 13px;
+		white-space: nowrap;
+	}
+
+	.message,
+	.sample-note {
+		color: #6f6a60;
+		font-size: 13px;
+	}
+
+	.message {
+		padding: 12px 16px;
+		border-left: 3px solid #d94b2b;
+		background: #fbf8f1;
+	}
+
+	.sample-note {
+		margin: 18px 0 0;
+		font-size: 11px;
+	}
+
+	.promo-section {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 24px;
+		padding: 62px 10%;
+		background: #d94b2b;
+		color: white;
+	}
+
+	.promo-section .eyebrow {
+		color: #ffdfb8;
+	}
+
+	.promo-section h2 {
+		font-size: clamp(38px, 5vw, 56px);
+	}
+
+	.about-section {
+		max-width: 850px;
+		margin: 0 auto;
+		text-align: center;
+	}
+
+	.about-section > p:last-child {
+		max-width: 560px;
+		margin: 18px auto 0;
+		color: #6f6a60;
+		font-size: 15px;
+	}
+
+	.location-grid {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 16px;
+	}
+
+	.location-card {
+		padding: 22px;
+		border: 1px solid #ddd6ca;
+		border-radius: 6px;
+		background: #fbf8f1;
+	}
+
+	.location-card h3 {
+		margin: 0 0 10px;
+		font-size: 21px;
+	}
+
+	.location-card p + p {
+		margin-top: 5px;
+	}
+
+	footer {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 20px;
+		padding: 25px 8%;
+		background: #29261f;
+		color: white;
+	}
+
+	footer p {
+		margin: 0;
+		color: #d5d0c6;
+		font-size: 12px;
+	}
+
+	@media (max-width: 700px) {
+		.site-header {
+			align-items: flex-start;
+			flex-direction: column;
+			gap: 14px;
+			padding: 16px 6%;
+		}
+
+		nav {
+			width: 100%;
+			justify-content: space-between;
+			gap: 10px;
+		}
+
+		nav a {
+			font-size: 11px;
+		}
+
+		.hero {
+			grid-template-columns: 1fr;
+			gap: 28px;
+			padding: 48px 7%;
+		}
+
+		.hero-image {
+			height: 260px;
+		}
+
+		.section {
+			padding: 58px 7%;
+		}
+
+		.section-heading {
+			align-items: flex-start;
+			flex-direction: column;
+		}
+
+		.dish-grid,
+		.location-grid {
+			grid-template-columns: 1fr;
+		}
+
+		.dish-card > img {
+			height: 220px;
+		}
+
+		.promo-section {
+			align-items: flex-start;
+			flex-direction: column;
+			padding: 50px 7%;
+		}
+
+		footer {
+			align-items: flex-start;
+			flex-direction: column;
+			padding: 25px 7%;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		:global(html) {
+			scroll-behavior: auto;
+		}
+	}
+</style>
